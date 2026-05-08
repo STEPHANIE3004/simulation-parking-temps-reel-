@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🅿️ Parking Manager — Simulation Temps Réel</title>
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --bg3: #1c2128;
+    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --blue: #58a6ff; --green: #3fb950; --red: #f85149;
+    --yellow: #d29922; --purple: #bc8cff; --orange: #f0883e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 16px 24px; display: flex; align-items: center; gap: 16px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; }
+  header h1 span { color: var(--blue); }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-green { background: #0f2916; color: var(--green); border: 1px solid #238636; }
+  .badge-red { background: #2d0f0f; color: var(--red); border: 1px solid #f85149; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 20px; max-width: 1200px; margin: 0 auto; }
+
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .panel-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* Stats row */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+  .stat-value { font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .stat-blue .stat-value { color: var(--blue); }
+  .stat-green .stat-value { color: var(--green); }
+  .stat-red .stat-value { color: var(--red); }
+  .stat-yellow .stat-value { color: var(--yellow); }
+
+  /* Parking grid */
+  .levels { display: flex; flex-direction: column; gap: 20px; }
+  .level-header { font-size: 14px; font-weight: 600; color: var(--blue); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .spaces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+  .space {
+    border-radius: 8px; border: 2px solid var(--border);
+    padding: 10px 6px; text-align: center; cursor: pointer;
+    transition: all 0.3s ease; position: relative; min-height: 80px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .space.free { background: #0f2916; border-color: #238636; }
+  .space.free:hover { background: #1a3a20; }
+  .space.occupied { background: #2d0f0f; border-color: #f85149; }
+  .space.reserved { background: #1e1a2e; border-color: var(--purple); }
+  .space-num { font-size: 16px; font-weight: 700; }
+  .space.free .space-num { color: var(--green); }
+  .space.occupied .space-num { color: var(--red); }
+  .space.reserved .space-num { color: var(--purple); }
+  .space-plate { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: monospace; }
+  .car-icon { font-size: 22px; line-height: 1; }
+
+  /* Entry animation */
+  @keyframes carEnter { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes carExit { from { transform: scale(1); opacity: 1; } to { transform: scale(0.5); opacity: 0; } }
+  .entering { animation: carEnter 0.5s ease; }
+  .exiting { animation: carExit 0.5s ease; }
+
+  /* Controls */
+  .controls { display: flex; flex-direction: column; gap: 10px; }
+  .btn {
+    padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.2s; width: 100%;
+  }
+  .btn-blue { background: #1f3d6e; color: var(--blue); border: 1px solid var(--blue); }
+  .btn-blue:hover { background: #2a5298; color: #fff; }
+  .btn-red { background: #2d0f0f; color: var(--red); border: 1px solid var(--red); }
+  .btn-red:hover { background: #5a1a1a; color: #fff; }
+  .btn-purple { background: #1e1a2e; color: var(--purple); border: 1px solid var(--purple); }
+  .btn-purple:hover { background: #3a2a5e; color: #fff; }
+  .btn-green { background: #0f2916; color: var(--green); border: 1px solid var(--green); }
+  .btn-green:hover { background: #1a5c28; color: #fff; }
+
+  .input-plate {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 12px; color: var(--text); font-family: monospace; font-size: 13px;
+    width: 100%; text-transform: uppercase;
+  }
+  .input-plate:focus { outline: none; border-color: var(--blue); }
+
+  /* Log */
+  .log { height: 220px; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 4px; }
+  .log::-webkit-scrollbar { width: 4px; }
+  .log::-webkit-scrollbar-track { background: var(--bg3); }
+  .log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .log-entry { font-size: 11px; font-family: monospace; padding: 4px 8px; border-radius: 4px; background: var(--bg3); }
+  .log-entry.in { border-left: 3px solid var(--green); }
+  .log-entry.out { border-left: 3px solid var(--red); }
+  .log-entry.info { border-left: 3px solid var(--blue); }
+  .log-entry.warn { border-left: 3px solid var(--yellow); }
+  .log-time { color: var(--muted); margin-right: 6px; }
+
+  /* Ticket modal */
+  .ticket-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .ticket-overlay.show { display: flex; }
+  .ticket {
+    background: #fff; color: #000; border-radius: 8px; padding: 24px; width: 300px;
+    font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.8;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .ticket-header { text-align: center; font-size: 16px; font-weight: 700; border-bottom: 1px dashed #999; padding-bottom: 12px; margin-bottom: 12px; }
+  .ticket-row { display: flex; justify-content: space-between; }
+  .ticket-total { border-top: 1px dashed #999; margin-top: 8px; padding-top: 8px; font-weight: 700; font-size: 15px; }
+  .ticket-close { margin-top: 16px; background: #222; color: #fff; border: none; border-radius: 4px; padding: 8px 16px; width: 100%; cursor: pointer; font-size: 13px; }
+
+  /* Progress bar */
+  .progress-bar { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+  .tarif-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:28px">🅿️</div>
+  <div>
+    <h1>Parking <span>Manager</span></h1>
+    <div style="font-size:12px;color:var(--muted)">Système de gestion temps réel — 2 niveaux · 20 places</div>
+  </div>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+    <div class="live-dot"></div>
+    <span style="font-size:12px;color:var(--muted)">En direct</span>
+    <span class="badge badge-green" id="status-badge">OUVERT</span>
+  </div>
+</header>
+
+<div class="main">
+  <div>
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat stat-blue"><div class="stat-value" id="stat-libre">20</div><div class="stat-label">Places libres</div></div>
+      <div class="stat stat-red"><div class="stat-value" id="stat-occ">0</div><div class="stat-label">Occupées</div></div>
+      <div class="stat stat-yellow"><div class="stat-value" id="stat-recettes">0 €</div><div class="stat-label">Recettes</div></div>
+      <div class="stat stat-green"><div class="stat-value" id="stat-tx">0</div><div class="stat-label">Transactions</div></div>
+    </div>
+
+    <!-- Occupation bar -->
+    <div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+        <span>Taux d'occupation</span>
+        <span id="taux-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%;background:var(--green)"></div></div>
+    </div>
+
+    <!-- Grid -->
+    <div class="levels">
+      <div>
+        <div class="level-header">🏢 Niveau 1 — Places A01 à A10</div>
+        <div class="spaces" id="level1"></div>
+      </div>
+      <div>
+        <div class="level-header">🏢 Niveau 2 — Places B01 à B10</div>
+        <div class="spaces" id="level2"></div>
+      </div>
+    </div>
+
+    <div class="tarif-note">💡 Tarif : 2,50 €/heure · Minimum 15 min · Réservation : +0,50 €</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <!-- Controls -->
+    <div class="panel">
+      <div class="panel-title">⚡ Contrôles</div>
+      <div class="controls">
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Plaque d'immatriculation</div>
+          <input class="input-plate" id="plate-input" placeholder="AA-123-BB" maxlength="9">
+        </div>
+        <button class="btn btn-green" onclick="entrerVehicule()">🚗 Entrée véhicule</button>
+        <button class="btn btn-red" onclick="sortirVehicule()">🚪 Sortie + ticket</button>
+        <button class="btn btn-purple" onclick="reserverPlace()">🔖 Réserver place</button>
+        <button class="btn btn-blue" onclick="simulationAuto()">⚡ Simulation automatique</button>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="panel" style="flex:1">
+      <div class="panel-title">📋 Journal d'activité</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Ticket modal -->
+<div class="ticket-overlay" id="ticket-overlay">
+  <div class="ticket">
+    <div class="ticket-header">
+      🅿️ PARKING MANAGER<br>
+      <span style="font-size:11px;font-weight:400">Ticket de sortie</span>
+    </div>
+    <div id="ticket-content"></div>
+    <button class="ticket-close" onclick="closeTicket()">✓ Fermer</button>
+  </div>
+</div>
+
+<script>
+const TOTAL = 20;
+const TARIF = 2.50;
+
+let spaces = [];
+let recettes = 0;
+let transactions = 0;
+let simInterval = null;
+
+const PLAQUES = ['AA-042-BB','XY-789-ZZ','CD-456-EF','GH-321-IJ','KL-654-MN','PQ-111-RS','TU-888-VW','AB-222-CD','EF-555-GH','IJ-777-KL','MN-999-OP','QR-333-ST','UV-000-WX','YZ-444-AB','BC-666-DE'];
+
+function initSpaces() {
+  for (let i = 0; i < TOTAL; i++) {
+    spaces.push({
+      id: i,
+      level: i < 10 ? 1 : 2,
+      num: i < 10 ? `A${String(i+1).padStart(2,'0')}` : `B${String(i-9).padStart(2,'0')}`,
+      state: 'free', // free | occupied | reserved
+      plate: null,
+      entryTime: null
+    });
+  }
+  renderSpaces();
+}
+
+function renderSpaces() {
+  ['level1','level2'].forEach((lvlId, li) => {
+    const container = document.getElementById(lvlId);
+    container.innerHTML = '';
+    spaces.filter(s => s.level === li+1).forEach(s => {
+      const div = document.createElement('div');
+      div.className = `space ${s.state}`;
+      div.id = `space-${s.id}`;
+      if (s.state === 'free') {
+        div.innerHTML = `<div class="car-icon">🟩</div><div class="space-num">${s.num}</div><div class="space-plate">LIBRE</div>`;
+      } else if (s.state === 'occupied') {
+        div.innerHTML = `<div class="car-icon">🚗</div><div class="space-num">${s.num}</div><div class="space-plate">${s.plate}</div>`;
+      } else {
+        div.innerHTML = `<div class="car-icon">🔖</div><div class="space-num">${s.num}</div><div class="space-plate">${s.plate||'RES.'}</div>`;
+      }
+      div.onclick = () => clickSpace(s.id);
+      container.appendChild(div);
+    });
+  });
+  updateStats();
+}
+
+function updateStats() {
+  const occ = spaces.filter(s => s.state !== 'free').length;
+  const libre = TOTAL - occ;
+  document.getElementById('stat-libre').textContent = libre;
+  document.getElementById('stat-occ').textContent = occ;
+  document.getElementById('stat-recettes').textContent = recettes.toFixed(2) + ' €';
+  document.getElementById('stat-tx').textContent = transactions;
+  const pct = Math.round(occ / TOTAL * 100);
+  document.getElementById('taux-pct').textContent = pct + '%';
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct < 50 ? 'var(--green)' : pct < 80 ? 'var(--yellow)' : 'var(--red)';
+  const badge = document.getElementById('status-badge');
+  if (libre === 0) { badge.textContent = 'COMPLET'; badge.className = 'badge badge-red'; }
+  else { badge.textContent = 'OUVERT'; badge.className = 'badge badge-green'; }
+}
+
+function firstFree() { return spaces.find(s => s.state === 'free'); }
+
+function getPlate() {
+  const val = document.getElementById('plate-input').value.trim().toUpperCase();
+  return val || PLAQUES[Math.floor(Math.random() * PLAQUES.length)];
+}
+
+function entrerVehicule(plate) {
+  plate = plate || getPlate();
+  if (spaces.find(s => s.plate === plate && s.state === 'occupied')) {
+    addLog('warn', `⚠️ ${plate} — déjà dans le parking (doublon refusé)`); return;
+  }
+  const space = firstFree();
+  if (!space) { addLog('warn', '⚠️ Parking COMPLET — entrée refusée'); return; }
+  space.state = 'occupied';
+  space.plate = plate;
+  space.entryTime = Date.now() - Math.floor(Math.random() * 7200000);
+  addLog('in', `✅ Entrée ${plate} → Place ${space.num}`);
+  animateSpace(space.id, 'entering');
+  renderSpaces();
+  document.getElementById('plate-input').value = '';
+}
+
+function sortirVehicule(plate) {
+  plate = plate || getPlate();
+  const space = spaces.find(s => s.plate === plate && s.state === 'occupied');
+  if (!space) {
+    const any = spaces.find(s => s.state === 'occupied');
+    if (!any) { addLog('warn', `❌ Aucun véhicule trouvé`); return; }
+    sortirVehicule(any.plate); return;
+  }
+  const dureeMs = Date.now() - space.entryTime;
+  const dureeH = Math.max(0.25, dureeMs / 3600000);
+  const montant = Math.ceil(dureeH * 4) / 4 * TARIF;
+  recettes += montant;
+  transactions++;
+  addLog('out', `🚪 Sortie ${plate} — Place ${space.num} — ${montant.toFixed(2)} €`);
+  showTicket(plate, space.num, space.entryTime, montant);
+  animateSpace(space.id, 'exiting');
+  space.state = 'free';
+  space.plate = null;
+  space.entryTime = null;
+  setTimeout(() => renderSpaces(), 500);
+}
+
+function reserverPlace(plate) {
+  plate = plate || getPlate();
+  const space = firstFree();
+  if (!space) { addLog('warn', '⚠️ Aucune place libre à réserver'); return; }
+  space.state = 'reserved';
+  space.plate = plate;
+  addLog('info', `🔖 Réservation ${plate} → Place ${space.num}`);
+  renderSpaces();
+  document.getElementById('plate-input').value = '';
+}
+
+function clickSpace(id) {
+  const s = spaces[id];
+  if (s.state === 'occupied') { sortirVehicule(s.plate); }
+  else if (s.state === 'reserved') {
+    s.state = 'occupied'; s.entryTime = Date.now();
+    addLog('in', `✅ Arrivée réservation ${s.plate} → Place ${s.num}`);
+    renderSpaces();
+  }
+}
+
+function animateSpace(id, cls) {
+  const el = document.getElementById(`space-${id}`);
+  if (el) { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 600); }
+}
+
+function addLog(type, msg) {
+  const log = document.getElementById('log');
+  const now = new Date().toLocaleTimeString('fr-FR');
+  const div = document.createElement('div');
+  div.className = `log-entry ${type}`;
+  div.innerHTML = `<span class="log-time">${now}</span>${msg}`;
+  log.prepend(div);
+  if (log.children.length > 50) log.removeChild(log.lastChild);
+}
+
+function showTicket(plate, place, entryTime, montant) {
+  const entryStr = new Date(entryTime).toLocaleString('fr-FR');
+  const exitStr = new Date().toLocaleString('fr-FR');
+  const dureeMs = Date.now() - entryTime;
+  const h = Math.floor(dureeMs/3600000);
+  const m = Math.floor((dureeMs%3600000)/60000);
+  document.getElementById('ticket-content').innerHTML = `
+    <div class="ticket-row"><span>Plaque</span><span>${plate}</span></div>
+    <div class="ticket-row"><span>Place</span><span>${place}</span></div>
+    <div class="ticket-row"><span>Entrée</span><span>${entryStr}</span></div>
+    <div class="ticket-row"><span>Sortie</span><span>${exitStr}</span></div>
+    <div class="ticket-row"><span>Durée</span><span>${h}h ${m}min</span></div>
+    <div class="ticket-row"><span>Tarif</span><span>2,50 €/h</span></div>
+    <div class="ticket-row ticket-total"><span>💳 TOTAL</span><span>${montant.toFixed(2)} €</span></div>
+  `;
+  document.getElementById('ticket-overlay').classList.add('show');
+}
+
+function closeTicket() { document.getElementById('ticket-overlay').classList.remove('show'); }
+
+function simulationAuto() {
+  if (simInterval) { clearInterval(simInterval); simInterval = null; addLog('info', '⏹️ Simulation arrêtée'); return; }
+  addLog('info', '▶️ Simulation automatique démarrée');
+  simInterval = setInterval(() => {
+    const occ = spaces.filter(s => s.state === 'occupied');
+    const libre = spaces.filter(s => s.state === 'free').length;
+    const r = Math.random();
+    if (r < 0.5 && libre > 0) { entrerVehicule(PLAQUES[Math.floor(Math.random()*PLAQUES.length)]); }
+    else if (occ.length > 0) { sortirVehicule(occ[Math.floor(Math.random()*occ.length)].plate); }
+  }, 1800);
+}
+
+// Init
+initSpaces();
+addLog('info', '🅿️ Système démarré — 20 places disponibles');
+addLog('info', '💡 Cliquez sur une place occupée pour générer un ticket');
+</script>
+</body>
+</html>
