@@ -5,391 +5,667 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🅿️ Parking Manager — Simulation Temps Réel</title>
 <style>
-  :root {
-    --bg: #0d1117; --bg2: #161b22; --bg3: #1c2128;
-    --border: #30363d; --text: #e6edf3; --muted: #8b949e;
-    --blue: #58a6ff; --green: #3fb950; --red: #f85149;
-    --yellow: #d29922; --purple: #bc8cff; --orange: #f0883e;
+  :root{
+    --bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;
+    --border:#30363d;--text:#e6edf3;--muted:#8b949e;
+    --blue:#58a6ff;--green:#3fb950;--red:#f85149;
+    --yellow:#d29922;--purple:#bc8cff;--orange:#f0883e;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+  header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;gap:12px;}
+  header h1{font-size:18px;font-weight:700;}
+  header h1 span{color:var(--blue);}
+  .badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;}
+  .bg{background:#0f2916;color:var(--green);border:1px solid #238636;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.4s infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
 
-  header {
-    background: var(--bg2); border-bottom: 1px solid var(--border);
-    padding: 16px 24px; display: flex; align-items: center; gap: 16px;
-  }
-  header h1 { font-size: 20px; font-weight: 700; }
-  header h1 span { color: var(--blue); }
-  .badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-  .badge-green { background: #0f2916; color: var(--green); border: 1px solid #238636; }
-  .badge-red { background: #2d0f0f; color: var(--red); border: 1px solid #f85149; }
-  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .layout{display:grid;grid-template-columns:1fr 308px;gap:13px;padding:13px 17px;max-width:1280px;margin:0 auto;}
+  .panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .ph{padding:9px 14px;border-bottom:1px solid var(--border);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px;}
 
-  .main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 20px; max-width: 1200px; margin: 0 auto; }
+  #cvs{display:block;width:100%;background:#0d1117;}
 
-  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-  .panel-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .krow{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border);}
+  .kpi{padding:9px 13px;border-right:1px solid var(--border);}
+  .kpi:last-child{border-right:none;}
+  .kl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+  .kv{font-size:20px;font-weight:700;}
+  .ks{font-size:10px;color:var(--muted);margin-top:1px;}
+  .cg{color:var(--green)}.cr{color:var(--red)}.cb{color:var(--blue)}.cy{color:var(--yellow)}
 
-  /* Stats row */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
-  .stat-value { font-size: 28px; font-weight: 700; line-height: 1; }
-  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
-  .stat-blue .stat-value { color: var(--blue); }
-  .stat-green .stat-value { color: var(--green); }
-  .stat-red .stat-value { color: var(--red); }
-  .stat-yellow .stat-value { color: var(--yellow); }
+  .ctrl{display:flex;align-items:center;gap:11px;padding:7px 13px;border-bottom:1px solid var(--border);font-size:12px;flex-wrap:wrap;}
+  .ctrl label{color:var(--muted);}
+  input[type=range]{width:88px;accent-color:var(--blue);}
+  .btn{padding:4px 11px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px;cursor:pointer;font-weight:600;}
+  .btn:hover{border-color:var(--blue);color:var(--blue);}
 
-  /* Parking grid */
-  .levels { display: flex; flex-direction: column; gap: 20px; }
-  .level-header { font-size: 14px; font-weight: 600; color: var(--blue); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-  .spaces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sg{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:9px;}
+  .sp{border-radius:5px;height:26px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;border:1px solid;}
+  .spf{background:#0f2916;border-color:#238636;color:var(--green);}
+  .spo{background:#2d0f0f;border-color:#f85149;color:var(--red);animation:spb 1.1s infinite;}
+  @keyframes spb{0%,100%{opacity:1}50%{opacity:.45}}
 
-  .space {
-    border-radius: 8px; border: 2px solid var(--border);
-    padding: 10px 6px; text-align: center; cursor: pointer;
-    transition: all 0.3s ease; position: relative; min-height: 80px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 11px;
-  }
-  .space.free { background: #0f2916; border-color: #238636; }
-  .space.free:hover { background: #1a3a20; }
-  .space.occupied { background: #2d0f0f; border-color: #f85149; }
-  .space.reserved { background: #1e1a2e; border-color: var(--purple); }
-  .space-num { font-size: 16px; font-weight: 700; }
-  .space.free .space-num { color: var(--green); }
-  .space.occupied .space-num { color: var(--red); }
-  .space.reserved .space-num { color: var(--purple); }
-  .space-plate { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: monospace; }
-  .car-icon { font-size: 22px; line-height: 1; }
+  #log{height:165px;overflow-y:auto;padding:6px 10px;font-size:10.5px;font-family:'Cascadia Code','Consolas',monospace;}
+  #log div{padding:2px 0;border-bottom:1px solid #1c2128;}
+  .li{color:var(--green)}.lo{color:var(--red)}.ln{color:var(--blue)}
 
-  /* Entry animation */
-  @keyframes carEnter { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @keyframes carExit { from { transform: scale(1); opacity: 1; } to { transform: scale(0.5); opacity: 0; } }
-  .entering { animation: carEnter 0.5s ease; }
-  .exiting { animation: carExit 0.5s ease; }
+  #ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.62);align-items:center;justify-content:center;z-index:100;}
+  #ov.show{display:flex;}
+  .tkt{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px 32px;min-width:270px;text-align:center;}
+  .tkt h2{font-size:16px;margin-bottom:13px;}
+  .tr2{display:flex;justify-content:space-between;margin:5px 0;font-size:13px;}
+  .tc{font-size:23px;font-weight:800;color:var(--yellow);margin:11px 0 15px;}
+  .tbtn{padding:7px 22px;border-radius:8px;border:none;background:var(--blue);color:#fff;font-size:13px;font-weight:700;cursor:pointer;}
 
-  /* Controls */
-  .controls { display: flex; flex-direction: column; gap: 10px; }
-  .btn {
-    padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer;
-    font-size: 13px; font-weight: 600; transition: all 0.2s; width: 100%;
-  }
-  .btn-blue { background: #1f3d6e; color: var(--blue); border: 1px solid var(--blue); }
-  .btn-blue:hover { background: #2a5298; color: #fff; }
-  .btn-red { background: #2d0f0f; color: var(--red); border: 1px solid var(--red); }
-  .btn-red:hover { background: #5a1a1a; color: #fff; }
-  .btn-purple { background: #1e1a2e; color: var(--purple); border: 1px solid var(--purple); }
-  .btn-purple:hover { background: #3a2a5e; color: #fff; }
-  .btn-green { background: #0f2916; color: var(--green); border: 1px solid var(--green); }
-  .btn-green:hover { background: #1a5c28; color: #fff; }
-
-  .input-plate {
-    background: var(--bg3); border: 1px solid var(--border); border-radius: 6px;
-    padding: 8px 12px; color: var(--text); font-family: monospace; font-size: 13px;
-    width: 100%; text-transform: uppercase;
-  }
-  .input-plate:focus { outline: none; border-color: var(--blue); }
-
-  /* Log */
-  .log { height: 220px; overflow-y: auto; display: flex; flex-direction: column-reverse; gap: 4px; }
-  .log::-webkit-scrollbar { width: 4px; }
-  .log::-webkit-scrollbar-track { background: var(--bg3); }
-  .log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-  .log-entry { font-size: 11px; font-family: monospace; padding: 4px 8px; border-radius: 4px; background: var(--bg3); }
-  .log-entry.in { border-left: 3px solid var(--green); }
-  .log-entry.out { border-left: 3px solid var(--red); }
-  .log-entry.info { border-left: 3px solid var(--blue); }
-  .log-entry.warn { border-left: 3px solid var(--yellow); }
-  .log-time { color: var(--muted); margin-right: 6px; }
-
-  /* Ticket modal */
-  .ticket-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
-  .ticket-overlay.show { display: flex; }
-  .ticket {
-    background: #fff; color: #000; border-radius: 8px; padding: 24px; width: 300px;
-    font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.8;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-  }
-  .ticket-header { text-align: center; font-size: 16px; font-weight: 700; border-bottom: 1px dashed #999; padding-bottom: 12px; margin-bottom: 12px; }
-  .ticket-row { display: flex; justify-content: space-between; }
-  .ticket-total { border-top: 1px dashed #999; margin-top: 8px; padding-top: 8px; font-weight: 700; font-size: 15px; }
-  .ticket-close { margin-top: 16px; background: #222; color: #fff; border: none; border-radius: 4px; padding: 8px 16px; width: 100%; cursor: pointer; font-size: 13px; }
-
-  /* Progress bar */
-  .progress-bar { height: 8px; border-radius: 4px; background: var(--bg3); overflow: hidden; margin-top: 8px; }
-  .progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
-
-  .tarif-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+  .bt{width:100%;border-collapse:collapse;font-size:11px;}
+  .bt th,.bt td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--border);}
+  .bt th{color:var(--muted);font-weight:600;font-size:10px;}
+  #rev{font-size:20px;font-weight:800;color:var(--yellow);padding:8px 13px;}
 </style>
 </head>
 <body>
 
 <header>
-  <div style="font-size:28px">🅿️</div>
-  <div>
-    <h1>Parking <span>Manager</span></h1>
-    <div style="font-size:12px;color:var(--muted)">Système de gestion temps réel — 2 niveaux · 20 places</div>
-  </div>
-  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-    <div class="live-dot"></div>
-    <span style="font-size:12px;color:var(--muted)">En direct</span>
-    <span class="badge badge-green" id="status-badge">OUVERT</span>
-  </div>
+  <div class="dot"></div>
+  <h1>🅿️ Parking Manager — <span>Simulation Temps Réel</span></h1>
+  <span class="badge bg">LIVE</span>
+  <span style="margin-left:auto;font-size:11px;color:var(--muted)">Capteurs IoT · Sens unique en U · Tarification dynamique</span>
 </header>
 
-<div class="main">
+<div class="layout">
   <div>
-    <!-- Stats -->
-    <div class="stats">
-      <div class="stat stat-blue"><div class="stat-value" id="stat-libre">20</div><div class="stat-label">Places libres</div></div>
-      <div class="stat stat-red"><div class="stat-value" id="stat-occ">0</div><div class="stat-label">Occupées</div></div>
-      <div class="stat stat-yellow"><div class="stat-value" id="stat-recettes">0 €</div><div class="stat-label">Recettes</div></div>
-      <div class="stat stat-green"><div class="stat-value" id="stat-tx">0</div><div class="stat-label">Transactions</div></div>
-    </div>
-
-    <!-- Occupation bar -->
-    <div style="margin-bottom:16px">
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
-        <span>Taux d'occupation</span>
-        <span id="taux-pct">0%</span>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%;background:var(--green)"></div></div>
-    </div>
-
-    <!-- Grid -->
-    <div class="levels">
-      <div>
-        <div class="level-header">🏢 Niveau 1 — Places A01 à A10</div>
-        <div class="spaces" id="level1"></div>
-      </div>
-      <div>
-        <div class="level-header">🏢 Niveau 2 — Places B01 à B10</div>
-        <div class="spaces" id="level2"></div>
+    <div class="panel" style="margin-bottom:11px">
+      <div class="krow">
+        <div class="kpi"><div class="kl">Places libres</div><div class="kv cg" id="kfree">24</div><div class="ks">/ 24 total</div></div>
+        <div class="kpi"><div class="kl">Occupées</div><div class="kv cr" id="kocc">0</div><div class="ks">Taux <span id="krate">0</span>%</div></div>
+        <div class="kpi"><div class="kl">Véhicules traités</div><div class="kv cb" id="ktot">0</div><div class="ks">session</div></div>
+        <div class="kpi"><div class="kl">Revenus</div><div class="kv cy" id="krev">0.00 €</div><div class="ks">cumulé</div></div>
       </div>
     </div>
 
-    <div class="tarif-note">💡 Tarif : 2,50 €/heure · Minimum 15 min · Réservation : +0,50 €</div>
+    <div class="panel">
+      <div class="ph">
+        🗺️ Vue aérienne — parking sens unique en U
+        <span style="margin-left:auto;display:flex;gap:12px;font-size:10px;font-weight:400;color:var(--muted)">
+          <span><span style="color:var(--green)">■</span> Libre</span>
+          <span><span style="color:var(--red)">■</span> Occupé</span>
+          <span><span style="color:#3d5580">■</span> Allée</span>
+        </span>
+      </div>
+      <div class="ctrl">
+        <label>Vitesse</label>
+        <input type="range" id="spd" min="0.5" max="5" step="0.5" value="2">
+        <span id="slbl" style="color:var(--blue);font-weight:700">×2</span>
+        <button class="btn" id="pbtn">⏸ Pause</button>
+        <button class="btn" style="color:var(--green);border-color:var(--green)" onclick="spawnCar()">＋ Voiture</button>
+      </div>
+      <canvas id="cvs" height="460"></canvas>
+    </div>
   </div>
 
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <!-- Controls -->
+  <div style="display:flex;flex-direction:column;gap:11px">
     <div class="panel">
-      <div class="panel-title">⚡ Contrôles</div>
-      <div class="controls">
-        <div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Plaque d'immatriculation</div>
-          <input class="input-plate" id="plate-input" placeholder="AA-123-BB" maxlength="9">
-        </div>
-        <button class="btn btn-green" onclick="entrerVehicule()">🚗 Entrée véhicule</button>
-        <button class="btn btn-red" onclick="sortirVehicule()">🚪 Sortie + ticket</button>
-        <button class="btn btn-purple" onclick="reserverPlace()">🔖 Réserver place</button>
-        <button class="btn btn-blue" onclick="simulationAuto()">⚡ Simulation automatique</button>
-      </div>
+      <div class="ph">🅿️ État des places</div>
+      <div class="sg" id="sg"></div>
     </div>
-
-    <!-- Log -->
     <div class="panel" style="flex:1">
-      <div class="panel-title">📋 Journal d'activité</div>
-      <div class="log" id="log"></div>
+      <div class="ph">📋 Journal d'activité</div>
+      <div id="log"></div>
+    </div>
+    <div class="panel">
+      <div class="ph">💳 Grille tarifaire</div>
+      <table class="bt">
+        <thead><tr><th>Durée</th><th>Tarif</th></tr></thead>
+        <tbody>
+          <tr><td>0 – 30 min</td><td style="color:var(--green)">Gratuit</td></tr>
+          <tr><td>30 min – 1 h</td><td>1.50 €/h</td></tr>
+          <tr><td>1 h – 3 h</td><td>2.50 €/h</td></tr>
+          <tr><td>&gt; 3 h</td><td style="color:var(--red)">4.00 €/h</td></tr>
+        </tbody>
+      </table>
+      <div style="padding:7px 13px;border-top:1px solid var(--border);font-size:10px;color:var(--muted)">Revenus cumulés</div>
+      <div id="rev">0.00 €</div>
     </div>
   </div>
 </div>
 
-<!-- Ticket modal -->
-<div class="ticket-overlay" id="ticket-overlay">
-  <div class="ticket">
-    <div class="ticket-header">
-      🅿️ PARKING MANAGER<br>
-      <span style="font-size:11px;font-weight:400">Ticket de sortie</span>
-    </div>
-    <div id="ticket-content"></div>
-    <button class="ticket-close" onclick="closeTicket()">✓ Fermer</button>
+<div id="ov">
+  <div class="tkt">
+    <h2>🧾 Ticket de stationnement</h2>
+    <div class="tr2"><span>Plaque</span><span id="tp" style="font-weight:700;font-family:monospace"></span></div>
+    <div class="tr2"><span>Place</span><span id="ts"></span></div>
+    <div class="tr2"><span>Durée simulée</span><span id="td"></span></div>
+    <div class="tr2"><span>Tarif appliqué</span><span id="tt"></span></div>
+    <div class="tc" id="tc">0.00 €</div>
+    <button class="tbtn" onclick="closeTkt()">Fermer ✕</button>
   </div>
 </div>
 
 <script>
-const TOTAL = 20;
-const TARIF = 2.50;
+// ═══════════════════════════════════════════════
+// LAYOUT CONSTANTS (logical units → scaled to canvas)
+// ═══════════════════════════════════════════════
+const CW=940, CH=450;
 
-let spaces = [];
-let recettes = 0;
-let transactions = 0;
-let simInterval = null;
+// Two horizontal aisles
+const A1={top:76,bot:138,cy:107};   // Allée 1 — WEST (←) entrée à droite
+const A2={top:276,bot:338,cy:307};  // Allée 2 — EAST (→) sortie à droite
 
-const PLAQUES = ['AA-042-BB','XY-789-ZZ','CD-456-EF','GH-321-IJ','KL-654-MN','PQ-111-RS','TU-888-VW','AB-222-CD','EF-555-GH','IJ-777-KL','MN-999-OP','QR-333-ST','UV-000-WX','YZ-444-AB','BC-666-DE'];
+// Row bounds and center-Y
+const ROW={
+  A:{top:14, bot:74,  cy:44},    // above Allée 1
+  B:{top:140,bot:200, cy:170},   // below Allée 1
+  C:{top:216,bot:276, cy:246},   // above Allée 2
+  D:{top:340,bot:400, cy:370}    // below Allée 2
+};
 
-function initSpaces() {
-  for (let i = 0; i < TOTAL; i++) {
-    spaces.push({
-      id: i,
-      level: i < 10 ? 1 : 2,
-      num: i < 10 ? `A${String(i+1).padStart(2,'0')}` : `B${String(i-9).padStart(2,'0')}`,
-      state: 'free', // free | occupied | reserved
-      plate: null,
-      entryTime: null
-    });
+// 6 spots per row — X centers, evenly spaced (leaving 80px on each side for connector + entry/exit)
+const SX=[105,220,335,450,565,680];
+const SW=74, SH=60;   // spot width × height
+
+// Left connector (joins end of Allée 1 to start of Allée 2)
+const CONN_X=38;      // center x of left vertical connector
+
+// Entry: RIGHT side of Allée 1  |  Exit: RIGHT side of Allée 2
+const ENTRY_X=CW+60;  // off-screen right → enters A1 going west
+const EXIT_X =CW+60;  // off-screen right ← leaves A2 going east (same side!)
+
+// Car dimensions
+const CAR_L=33, CAR_W=15;
+
+const PALETTE=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#e67e22','#1abc9c','#e91e63','#00b4d8','#ff6b6b'];
+
+// ═══════════════════════════════════════════════
+// SPOTS — reserved = car en route, occupied = car présente
+// ═══════════════════════════════════════════════
+const spots=[];
+['A','B','C','D'].forEach(r=>{
+  for(let c=0;c<6;c++){
+    spots.push({id:r+(c+1),row:r,col:c,x:SX[c],y:ROW[r].cy,
+                reserved:false,  // true while a car is driving here
+                occupied:false,  // true only when car is physically in spot
+                car:null});
   }
-  renderSpaces();
+});
+
+let cars=[], seq=0, totalCars=0, revenue=0;
+let simMin=8*60, spd=2, paused=false, spawnT=0;
+const SPAWN_FRAMES=300;
+const BASE_V=1.3;    // logical units/frame at spd×1
+const SIMSCALE=2;    // 1 real-sec = 2 sim-min at spd×1
+
+// ═══════════════════════════════════════════════
+// BILLING
+// ═══════════════════════════════════════════════
+function calcCost(m){
+  if(m<=30)  return 0;
+  if(m<=60)  return (m-30)/60*1.5;
+  if(m<=180) return 0.75+(m-60)/60*2.5;
+  return 0.75+5+(m-180)/60*4;
+}
+function rateStr(m){
+  if(m<=30)  return 'Gratuit (< 30 min)';
+  if(m<=60)  return '1.50 €/h';
+  if(m<=180) return '2.50 €/h';
+  return '4.00 €/h';
+}
+function fdur(m){const h=m/60|0,mn=Math.round(m%60);return h?`${h}h ${String(mn).padStart(2,'0')}min`:`${mn} min`;}
+function fclk(m){const h=(m/60|0)%24,mn=m%60|0;return`${String(h).padStart(2,'0')}:${String(mn).padStart(2,'0')}`;}
+function rplate(){const L=()=>'ABCDFGHJKLMNPRSTUVWXY'[Math.random()*21|0];const D=n=>String(Math.random()*10**n|0).padStart(n,'0');return`${L()}${L()}-${D(3)}-${L()}${L()}`;}
+
+// ═══════════════════════════════════════════════
+// WAYPOINTS
+// Allée 1 : cars go WEST (right→left, angle=π)
+// Allée 2 : cars go EAST (left→right, angle=0)
+// Left connector : north→south (A1→A2), angle=π/2
+// ═══════════════════════════════════════════════
+function entryWP(sp){
+  // All cars enter from RIGHT on Allée 1 going west
+  const pts=[{x:ENTRY_X,y:A1.cy}];
+  if(sp.row==='A'||sp.row==='B'){
+    pts.push({x:sp.x,y:A1.cy});   // drive west along A1 to spot column
+    pts.push({x:sp.x,y:sp.y});    // turn into spot (N or S)
+  } else {
+    // Drive west all the way to left connector
+    pts.push({x:CONN_X,y:A1.cy});
+    pts.push({x:CONN_X,y:A2.cy}); // go south through connector
+    pts.push({x:sp.x,y:A2.cy});   // drive east along A2 to spot column
+    pts.push({x:sp.x,y:sp.y});    // turn into spot
+  }
+  return pts;
 }
 
-function renderSpaces() {
-  ['level1','level2'].forEach((lvlId, li) => {
-    const container = document.getElementById(lvlId);
-    container.innerHTML = '';
-    spaces.filter(s => s.level === li+1).forEach(s => {
-      const div = document.createElement('div');
-      div.className = `space ${s.state}`;
-      div.id = `space-${s.id}`;
-      if (s.state === 'free') {
-        div.innerHTML = `<div class="car-icon">🟩</div><div class="space-num">${s.num}</div><div class="space-plate">LIBRE</div>`;
-      } else if (s.state === 'occupied') {
-        div.innerHTML = `<div class="car-icon">🚗</div><div class="space-num">${s.num}</div><div class="space-plate">${s.plate}</div>`;
+function exitWP(sp){
+  if(sp.row==='A'||sp.row==='B'){
+    // Back to A1 → drive west to connector → south to A2 → drive east to EXIT
+    return [
+      {x:sp.x,  y:A1.cy},
+      {x:CONN_X,y:A1.cy},
+      {x:CONN_X,y:A2.cy},
+      {x:EXIT_X,y:A2.cy}
+    ];
+  } else {
+    // Back to A2 → drive east to EXIT (same side as entry!)
+    return [
+      {x:sp.x,  y:A2.cy},
+      {x:EXIT_X,y:A2.cy}
+    ];
+  }
+}
+
+// ═══════════════════════════════════════════════
+// SPAWN
+// ═══════════════════════════════════════════════
+function getFree(){
+  const f=spots.filter(s=>!s.reserved);
+  return f.length?f[Math.random()*f.length|0]:null;
+}
+
+function spawnCar(){
+  const sp=getFree();
+  if(!sp){addLog('⚠️ Parking complet — entrée refusée','ln');return;}
+  if(cars.some(c=>c.x>CW-70&&Math.abs(c.y-A1.cy)<28)) return; // gate busy
+
+  sp.reserved=true;  // reserve NOW (prevent double booking)
+  // sp.occupied stays false until car arrives
+
+  const col=PALETTE[seq%PALETTE.length];
+  const pl=rplate();
+  const car={
+    id:++seq,plate:pl,color:col,spot:sp,
+    x:ENTRY_X,y:A1.cy,
+    angle:Math.PI,   // facing west
+    state:'entering',
+    wp:entryWP(sp),wpIdx:0,
+    parkMin:30+Math.random()*100,  // 30-130 sim-min
+    simParked:0,alpha:1
+  };
+  cars.push(car); totalCars++;
+  addLog(`🚗 <b>${pl}</b> entre → place réservée <b>${sp.id}</b>`,'li');
+  updateKPIs();
+}
+
+// ═══════════════════════════════════════════════
+// MOVE
+// ═══════════════════════════════════════════════
+function moveAngle(car,tx,ty2){
+  if(Math.abs(tx-car.x)<0.4&&Math.abs(ty2-car.y)<0.4) return;
+  const ta=Math.atan2(ty2-car.y,tx-car.x);
+  let da=ta-car.angle;
+  while(da>Math.PI)da-=2*Math.PI;
+  while(da<-Math.PI)da+=2*Math.PI;
+  car.angle+=da*0.17;
+}
+
+function moveCar(car){
+  // ── PARKED ──────────────────────────────────
+  if(car.state==='parked'){
+    car.simParked+=(spd*SIMSCALE)/60;
+    if(car.simParked>=car.parkMin){
+      const c=calcCost(car.simParked);
+      revenue+=c;
+      // Set departure angle facing TOWARD aisle (to back out cleanly)
+      if(car.spot.row==='A') car.angle=Math.PI/2;   // face south (toward A1)
+      if(car.spot.row==='B') car.angle=-Math.PI/2;  // face north (toward A1)
+      if(car.spot.row==='C') car.angle=Math.PI/2;   // face south (toward A2)
+      if(car.spot.row==='D') car.angle=-Math.PI/2;  // face north (toward A2)
+      car.state='exiting';
+      car.wp=exitWP(car.spot);
+      car.wpIdx=0;
+      // Free the spot immediately when car starts to leave
+      car.spot.occupied=false;
+      car.spot.reserved=false;
+      car.spot.car=null;
+      addLog(`💳 <b>${car.plate}</b> quitte <b>${car.spot.id}</b> — ${fdur(car.simParked)} → <b>${c.toFixed(2)} €</b>`,'lo');
+      showTkt(car,c);
+      updateKPIs();
+    }
+    return;
+  }
+
+  // ── MOVING ──────────────────────────────────
+  const v=BASE_V*spd;
+  const wp=car.wp[car.wpIdx];
+  if(!wp){car.state='done';return;}
+
+  moveAngle(car,wp.x,wp.y);
+
+  const dx=wp.x-car.x,dy=wp.y-car.y;
+  const dist=Math.sqrt(dx*dx+dy*dy);
+
+  if(dist<v+0.8){
+    car.x=wp.x; car.y=wp.y;
+    car.wpIdx++;
+    if(car.wpIdx>=car.wp.length){
+      if(car.state==='entering'){
+        car.state='parked';
+        car.simParked=0;
+        // Set resting angle (nose into the spot)
+        const r=car.spot.row;
+        car.angle=(r==='A'||r==='C')?-Math.PI/2:Math.PI/2;
+        // NOW mark spot as occupied (car physically present)
+        car.spot.occupied=true;
+        car.spot.car=car;
+        addLog(`✅ <b>${car.plate}</b> garé en <b>${car.spot.id}</b> (${fdur(car.parkMin)} prévues)`,'ln');
+        updateKPIs();
       } else {
-        div.innerHTML = `<div class="car-icon">🔖</div><div class="space-num">${s.num}</div><div class="space-plate">${s.plate||'RES.'}</div>`;
+        car.state='done';
       }
-      div.onclick = () => clickSpace(s.id);
-      container.appendChild(div);
-    });
+    }
+  } else {
+    car.x+=dx/dist*v;
+    car.y+=dy/dist*v;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// CANVAS
+// ═══════════════════════════════════════════════
+const cvs=document.getElementById('cvs');
+const ctx=cvs.getContext('2d');
+
+function resize(){
+  const pw=cvs.parentElement.clientWidth||920;
+  cvs.width=pw; cvs.height=Math.round(pw*CH/CW);
+}
+resize();
+window.addEventListener('resize',resize);
+
+function px(v){return v*cvs.width/CW;}
+function py(v){return v*cvs.height/CH;}
+
+function rr(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+// ─── DRAW SCENE ─────────────────────────────────────────────
+function drawScene(){
+  const W=cvs.width, H=cvs.height;
+
+  // Asphalt
+  ctx.fillStyle='#131820';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid texture
+  ctx.strokeStyle='#191f2c'; ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=px(56)){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=py(56)){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // ── Row background areas ──────────────────────────
+  Object.values(ROW).forEach(r=>{
+    ctx.fillStyle='#0d1720';
+    ctx.fillRect(px(CONN_X+22),py(r.top),W-px(CONN_X+22)-px(80),py(r.bot)-py(r.top));
   });
-  updateStats();
-}
 
-function updateStats() {
-  const occ = spaces.filter(s => s.state !== 'free').length;
-  const libre = TOTAL - occ;
-  document.getElementById('stat-libre').textContent = libre;
-  document.getElementById('stat-occ').textContent = occ;
-  document.getElementById('stat-recettes').textContent = recettes.toFixed(2) + ' €';
-  document.getElementById('stat-tx').textContent = transactions;
-  const pct = Math.round(occ / TOTAL * 100);
-  document.getElementById('taux-pct').textContent = pct + '%';
-  const fill = document.getElementById('progress-fill');
-  fill.style.width = pct + '%';
-  fill.style.background = pct < 50 ? 'var(--green)' : pct < 80 ? 'var(--yellow)' : 'var(--red)';
-  const badge = document.getElementById('status-badge');
-  if (libre === 0) { badge.textContent = 'COMPLET'; badge.className = 'badge badge-red'; }
-  else { badge.textContent = 'OUVERT'; badge.className = 'badge badge-green'; }
-}
-
-function firstFree() { return spaces.find(s => s.state === 'free'); }
-
-function getPlate() {
-  const val = document.getElementById('plate-input').value.trim().toUpperCase();
-  return val || PLAQUES[Math.floor(Math.random() * PLAQUES.length)];
-}
-
-function entrerVehicule(plate) {
-  plate = plate || getPlate();
-  if (spaces.find(s => s.plate === plate && s.state === 'occupied')) {
-    addLog('warn', `⚠️ ${plate} — déjà dans le parking (doublon refusé)`); return;
+  // ── Aisles ───────────────────────────────────────
+  function drawAisle(a,label){
+    ctx.fillStyle='#18243a';
+    ctx.fillRect(0,py(a.top),W,py(a.bot)-py(a.top));
+    ctx.strokeStyle='#ffffff15'; ctx.lineWidth=py(0.8);
+    ctx.strokeRect(0,py(a.top),W,py(a.bot)-py(a.top));
+    // Centre dashed line
+    ctx.setLineDash([px(20),px(13)]);
+    ctx.strokeStyle='#ffffff1a'; ctx.lineWidth=py(1.6);
+    ctx.beginPath();
+    ctx.moveTo(0,py(a.cy)); ctx.lineTo(W,py(a.cy));
+    ctx.stroke(); ctx.setLineDash([]);
+    // Direction label
+    ctx.fillStyle='#3d5580';
+    ctx.font=`${px(7)}px Segoe UI`;
+    ctx.textAlign='center';
+    ctx.fillText(label,W/2,py(a.cy)+py(3.5));
   }
-  const space = firstFree();
-  if (!space) { addLog('warn', '⚠️ Parking COMPLET — entrée refusée'); return; }
-  space.state = 'occupied';
-  space.plate = plate;
-  space.entryTime = Date.now() - Math.floor(Math.random() * 7200000);
-  addLog('in', `✅ Entrée ${plate} → Place ${space.num}`);
-  animateSpace(space.id, 'entering');
-  renderSpaces();
-  document.getElementById('plate-input').value = '';
+  drawAisle(A1,'◀◀  ALLÉE 1  —  SENS : ENTRÉE → SORTIE  ◀◀');
+  drawAisle(A2,'▶▶  ALLÉE 2  —  SENS : CONNECTEUR → SORTIE  ▶▶');
+
+  // ── Left connector ────────────────────────────────
+  const cx=px(CONN_X-22), cy1=py(A1.top), cw=px(44), ch=py(A2.bot)-py(A1.top);
+  ctx.fillStyle='#18243a';
+  ctx.fillRect(cx,cy1,cw,ch);
+  ctx.strokeStyle='#ffffff15'; ctx.lineWidth=1;
+  ctx.strokeRect(cx,cy1,cw,ch);
+  // Connector label
+  ctx.fillStyle='#3d5580';
+  ctx.font=`${px(6.5)}px Segoe UI`;
+  ctx.textAlign='center';
+  ctx.save();
+  ctx.translate(cx+cw/2, cy1+(ch/2));
+  ctx.rotate(Math.PI/2);
+  ctx.fillText('↕ CONNECTEUR',0,0);
+  ctx.restore();
+
+  // ── Entry marker (RIGHT side of Allée 1) ─────────
+  ctx.fillStyle='rgba(63,185,80,.14)';
+  ctx.fillRect(W-px(80),py(A1.top),px(80),py(A1.bot)-py(A1.top));
+  ctx.strokeStyle='#3fb950'; ctx.lineWidth=px(1.4);
+  ctx.strokeRect(W-px(80),py(A1.top),px(80),py(A1.bot)-py(A1.top));
+  ctx.fillStyle='#3fb950';
+  ctx.font=`bold ${px(7.5)}px Segoe UI`;
+  ctx.textAlign='center';
+  ctx.fillText('ENTRÉE ▶',W-px(40),py(A1.cy)+py(3.5));
+
+  // ── Exit marker (RIGHT side of Allée 2) ──────────
+  ctx.fillStyle='rgba(248,81,73,.14)';
+  ctx.fillRect(W-px(80),py(A2.top),px(80),py(A2.bot)-py(A2.top));
+  ctx.strokeStyle='#f85149'; ctx.lineWidth=px(1.4);
+  ctx.strokeRect(W-px(80),py(A2.top),px(80),py(A2.bot)-py(A2.top));
+  ctx.fillStyle='#f85149';
+  ctx.fillText('SORTIE ▶',W-px(40),py(A2.cy)+py(3.5));
+
+  // ── Parking spots ─────────────────────────────────
+  spots.forEach(sp=>{
+    const r=ROW[sp.row];
+    const sx=px(sp.x-SW/2), sy=py(r.top);
+    const sw=px(SW), sh=py(r.bot)-py(r.top);
+
+    // Spot background + border
+    if(sp.occupied){
+      ctx.fillStyle='#240808'; ctx.strokeStyle='#f85149bb';
+    } else if(sp.reserved){
+      ctx.fillStyle='#141a10'; ctx.strokeStyle='#d2992255';  // soft yellow = reserved, en route
+    } else {
+      ctx.fillStyle='#0b1c12'; ctx.strokeStyle='#23863688';
+    }
+    ctx.lineWidth=px(1.5);
+    rr(sx,sy,sw,sh,px(3));
+    ctx.fill(); ctx.stroke();
+
+    // Stall dividers
+    ctx.strokeStyle='#ffffff0e'; ctx.lineWidth=py(0.8);
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy+sh);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx+sw,sy);ctx.lineTo(sx+sw,sy+sh);ctx.stroke();
+
+    // Big P watermark (free only)
+    if(!sp.occupied&&!sp.reserved){
+      ctx.fillStyle='#2ea04318';
+      ctx.font=`bold ${px(27)}px Segoe UI`;
+      ctx.textAlign='center';
+      ctx.fillText('P',px(sp.x),py(r.cy)+py(10));
+    }
+
+    // Spot ID
+    ctx.fillStyle=sp.occupied?'#f8514978':sp.reserved?'#d2992270':'#23863670';
+    ctx.font=`bold ${px(8)}px Segoe UI`;
+    ctx.textAlign='center';
+    ctx.fillText(sp.id,px(sp.x),py(r.cy)+py(3.5));
+  });
+
+  // Row labels
+  Object.entries(ROW).forEach(([name,r])=>{
+    ctx.fillStyle='#8b949e';
+    ctx.font=`bold ${px(7)}px Segoe UI`;
+    ctx.textAlign='center';
+    ctx.fillText(name,px(CONN_X),py(r.cy)+py(3));
+  });
+
+  // Clock
+  const clkX=W/2, clkY=H-py(12);
+  ctx.fillStyle='rgba(10,14,20,.82)';
+  rr(clkX-px(50),clkY-py(11),px(100),py(21),px(5));
+  ctx.fill();
+  ctx.fillStyle='#58a6ff';
+  ctx.font=`bold ${px(8)}px Segoe UI`;
+  ctx.textAlign='center';
+  ctx.fillText('🕐 '+fclk(simMin),clkX,clkY+py(4));
+
+  // Outer border
+  ctx.strokeStyle='#30363d'; ctx.lineWidth=1.5;
+  ctx.strokeRect(1,1,W-2,H-2);
 }
 
-function sortirVehicule(plate) {
-  plate = plate || getPlate();
-  const space = spaces.find(s => s.plate === plate && s.state === 'occupied');
-  if (!space) {
-    const any = spaces.find(s => s.state === 'occupied');
-    if (!any) { addLog('warn', `❌ Aucun véhicule trouvé`); return; }
-    sortirVehicule(any.plate); return;
+// ─── DRAW CAR ────────────────────────────────────────────────
+function drawCar(car){
+  ctx.save();
+  ctx.globalAlpha=car.alpha;
+  ctx.translate(px(car.x),py(car.y));
+  ctx.rotate(car.angle);
+
+  const cl=px(CAR_L), cw=py(CAR_W);
+
+  // Shadow
+  ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=px(6);
+  ctx.shadowOffsetX=px(1.5); ctx.shadowOffsetY=py(2);
+
+  // Body
+  ctx.fillStyle=car.color;
+  rr(-cl/2,-cw/2,cl,cw,px(4));
+  ctx.fill();
+  ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;
+
+  // Roof
+  ctx.fillStyle='rgba(0,0,0,.22)';
+  rr(-cl/2+px(5),-cw/2+py(2),cl-px(12),cw-py(4),px(2));
+  ctx.fill();
+
+  // Front windshield (car faces left by default, so front = right side of rect)
+  ctx.fillStyle='rgba(170,225,255,.38)';
+  rr(cl/2-px(12),-cw/2+py(2),px(10),cw-py(4),px(2));
+  ctx.fill();
+
+  // Rear windshield
+  ctx.fillStyle='rgba(130,190,220,.22)';
+  rr(-cl/2+px(3),-cw/2+py(2),px(8),cw-py(4),px(2));
+  ctx.fill();
+
+  // Headlights (front)
+  ctx.fillStyle='#fff9c4ee';
+  ctx.fillRect(cl/2-px(3),-cw/2+py(2),px(3),py(4));
+  ctx.fillRect(cl/2-px(3), cw/2-py(6),px(3),py(4));
+
+  // Tail lights (rear)
+  ctx.fillStyle='#f85149dd';
+  ctx.fillRect(-cl/2,-cw/2+py(2),px(3),py(4));
+  ctx.fillRect(-cl/2, cw/2-py(6),px(3),py(4));
+
+  // Plate
+  ctx.fillStyle='rgba(255,255,255,.6)';
+  ctx.font=`bold ${px(5)}px monospace`;
+  ctx.textAlign='center';
+  ctx.fillText(car.plate.slice(0,7),0,py(1.5));
+
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════
+// TICKET
+// ═══════════════════════════════════════════════
+let tktQ=[],tktOpen=false;
+function showTkt(car,c){tktQ.push({car,c});if(!tktOpen)nextTkt();}
+function nextTkt(){
+  if(!tktQ.length){tktOpen=false;return;}
+  tktOpen=true;
+  const{car,c}=tktQ.shift();
+  document.getElementById('tp').textContent=car.plate;
+  document.getElementById('ts').textContent=car.spot.id;
+  document.getElementById('td').textContent=fdur(car.simParked);
+  document.getElementById('tt').textContent=rateStr(car.simParked);
+  document.getElementById('tc').textContent=c.toFixed(2)+' €';
+  document.getElementById('ov').classList.add('show');
+  setTimeout(closeTkt,4500);
+}
+function closeTkt(){document.getElementById('ov').classList.remove('show');tktOpen=false;setTimeout(nextTkt,600);}
+
+// ═══════════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════════
+function updateKPIs(){
+  const occ=spots.filter(s=>s.occupied).length;
+  document.getElementById('kfree').textContent=24-occ;
+  document.getElementById('kocc').textContent=occ;
+  document.getElementById('krate').textContent=Math.round(occ/24*100);
+  document.getElementById('ktot').textContent=totalCars;
+  document.getElementById('krev').textContent=revenue.toFixed(2)+' €';
+  document.getElementById('rev').textContent=revenue.toFixed(2)+' €';
+  buildGrid();
+}
+function buildGrid(){
+  const g=document.getElementById('sg'); g.innerHTML='';
+  spots.forEach(sp=>{
+    const d=document.createElement('div');
+    d.className='sp '+(sp.occupied?'spo':'spf');
+    d.textContent=sp.id;
+    d.title=sp.occupied&&sp.car?sp.car.plate:sp.reserved?'En route…':'Libre';
+    g.appendChild(d);
+  });
+}
+function addLog(msg,cls){
+  const l=document.getElementById('log');
+  const d=document.createElement('div');
+  d.className=cls;
+  d.innerHTML=`<span style="color:#8b949e;margin-right:4px">${fclk(simMin)}</span>${msg}`;
+  l.prepend(d);
+  while(l.children.length>80)l.removeChild(l.lastChild);
+}
+
+// ═══════════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════════
+function loop(){
+  requestAnimationFrame(loop);
+  if(paused) return;
+  simMin+=(spd*SIMSCALE)/60;
+  spawnT++;
+  if(spawnT>=Math.max(55,Math.round(SPAWN_FRAMES/spd))){
+    spawnT=0;
+    if(spots.some(s=>!s.reserved)) spawnCar();
   }
-  const dureeMs = Date.now() - space.entryTime;
-  const dureeH = Math.max(0.25, dureeMs / 3600000);
-  const montant = Math.ceil(dureeH * 4) / 4 * TARIF;
-  recettes += montant;
-  transactions++;
-  addLog('out', `🚪 Sortie ${plate} — Place ${space.num} — ${montant.toFixed(2)} €`);
-  showTicket(plate, space.num, space.entryTime, montant);
-  animateSpace(space.id, 'exiting');
-  space.state = 'free';
-  space.plate = null;
-  space.entryTime = null;
-  setTimeout(() => renderSpaces(), 500);
+  cars.forEach(moveCar);
+  cars=cars.filter(c=>c.state!=='done');
+  drawScene();
+  cars.forEach(drawCar);
 }
 
-function reserverPlace(plate) {
-  plate = plate || getPlate();
-  const space = firstFree();
-  if (!space) { addLog('warn', '⚠️ Aucune place libre à réserver'); return; }
-  space.state = 'reserved';
-  space.plate = plate;
-  addLog('info', `🔖 Réservation ${plate} → Place ${space.num}`);
-  renderSpaces();
-  document.getElementById('plate-input').value = '';
-}
+// ═══════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════
+document.getElementById('spd').addEventListener('input',function(){
+  spd=+this.value;
+  document.getElementById('slbl').textContent='×'+spd;
+});
+document.getElementById('pbtn').addEventListener('click',function(){
+  paused=!paused;
+  this.textContent=paused?'▶ Reprendre':'⏸ Pause';
+});
 
-function clickSpace(id) {
-  const s = spaces[id];
-  if (s.state === 'occupied') { sortirVehicule(s.plate); }
-  else if (s.state === 'reserved') {
-    s.state = 'occupied'; s.entryTime = Date.now();
-    addLog('in', `✅ Arrivée réservation ${s.plate} → Place ${s.num}`);
-    renderSpaces();
-  }
-}
-
-function animateSpace(id, cls) {
-  const el = document.getElementById(`space-${id}`);
-  if (el) { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 600); }
-}
-
-function addLog(type, msg) {
-  const log = document.getElementById('log');
-  const now = new Date().toLocaleTimeString('fr-FR');
-  const div = document.createElement('div');
-  div.className = `log-entry ${type}`;
-  div.innerHTML = `<span class="log-time">${now}</span>${msg}`;
-  log.prepend(div);
-  if (log.children.length > 50) log.removeChild(log.lastChild);
-}
-
-function showTicket(plate, place, entryTime, montant) {
-  const entryStr = new Date(entryTime).toLocaleString('fr-FR');
-  const exitStr = new Date().toLocaleString('fr-FR');
-  const dureeMs = Date.now() - entryTime;
-  const h = Math.floor(dureeMs/3600000);
-  const m = Math.floor((dureeMs%3600000)/60000);
-  document.getElementById('ticket-content').innerHTML = `
-    <div class="ticket-row"><span>Plaque</span><span>${plate}</span></div>
-    <div class="ticket-row"><span>Place</span><span>${place}</span></div>
-    <div class="ticket-row"><span>Entrée</span><span>${entryStr}</span></div>
-    <div class="ticket-row"><span>Sortie</span><span>${exitStr}</span></div>
-    <div class="ticket-row"><span>Durée</span><span>${h}h ${m}min</span></div>
-    <div class="ticket-row"><span>Tarif</span><span>2,50 €/h</span></div>
-    <div class="ticket-row ticket-total"><span>💳 TOTAL</span><span>${montant.toFixed(2)} €</span></div>
-  `;
-  document.getElementById('ticket-overlay').classList.add('show');
-}
-
-function closeTicket() { document.getElementById('ticket-overlay').classList.remove('show'); }
-
-function simulationAuto() {
-  if (simInterval) { clearInterval(simInterval); simInterval = null; addLog('info', '⏹️ Simulation arrêtée'); return; }
-  addLog('info', '▶️ Simulation automatique démarrée');
-  simInterval = setInterval(() => {
-    const occ = spaces.filter(s => s.state === 'occupied');
-    const libre = spaces.filter(s => s.state === 'free').length;
-    const r = Math.random();
-    if (r < 0.5 && libre > 0) { entrerVehicule(PLAQUES[Math.floor(Math.random()*PLAQUES.length)]); }
-    else if (occ.length > 0) { sortirVehicule(occ[Math.floor(Math.random()*occ.length)].plate); }
-  }, 1800);
-}
-
-// Init
-initSpaces();
-addLog('info', '🅿️ Système démarré — 20 places disponibles');
-addLog('info', '💡 Cliquez sur une place occupée pour générer un ticket');
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+buildGrid(); updateKPIs();
+addLog('🅿️ Parking ouvert — '+fclk(simMin),'ln');
+setTimeout(()=>spawnCar(),300);
+setTimeout(()=>spawnCar(),1200);
+setTimeout(()=>spawnCar(),2300);
+setTimeout(()=>spawnCar(),3500);
+loop();
 </script>
 </body>
 </html>
